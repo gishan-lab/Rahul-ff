@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Rahul fff</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{
+ overflow:hidden;
+ background:#000;
+ font-family:Arial;
+ color:#fff;
+}
+
+/* INTRO */
+#intro{
+ position:fixed;
+ inset:0;
+ background:#000;
+ display:flex;
+ flex-direction:column;
+ justify-content:center;
+ align-items:center;
+ z-index:100;
+ animation:introFade 0.2s forwards;
+}
+#intro h1{
+ font-size:60px;
+ color:#ffcc00;
+ animation:pop 1s ease-out;
+}
+#intro h2{
+ margin-top:10px;
+ font-size:26px;
+ color:#fff;
+ animation:pop 1.2s ease-out;
+}
+@keyframes pop{
+ from{transform:scale(.5);opacity:0}
+ to{transform:scale(1);opacity:1}
+}
+@keyframes introFade{
+ 80%{opacity:1}
+ 100%{opacity:0;pointer-events:none}
+}
+
+/* TOP UI BOX */
+#ui{
+ position:fixed;
+ top:12px;
+ left:50%;
+ transform:translateX(-50%);
+ display:flex;
+ gap:18px;
+ padding:10px 16px;
+ background:rgba(255,255,255,.08);
+ border-radius:14px;
+ backdrop-filter:blur(8px);
+ box-shadow:0 0 20px rgba(255,255,255,.15);
+ z-index:10;
+ font-size:14px;
+}
+#ui span b{color:#ffd700}
+
+/* CONTROL BUTTON */
+#btn{
+ position:fixed;
+ width:60px;height:60px;
+ border-radius:50%;
+ background:radial-gradient(circle at top,#7ae6ff,#0055ff);
+ box-shadow:0 0 25px rgba(0,150,255,.9);
+ display:flex;
+ align-items:center;
+ justify-content:center;
+ font-size:26px;
+ touch-action:none;
+}
+
+/* FIRE FROM BUTTON */
+#btn::after{
+ content:"";
+ position:absolute;
+ bottom:-35px;
+ width:45px;height:55px;
+ background:radial-gradient(circle at 50% 80%,#fff200 10%,#ff8c00 35%,#ff2a00 60%,transparent 75%);
+ animation:fire .15s infinite alternate;
+}
+@keyframes fire{
+ from{transform:scale(.9)}
+ to{transform:scale(1.11)}
+}
+
+/* FALLING FIRE */
+.fire{
+ position:absolute;
+ top:-60px;
+ width:16px;height:40px;
+ background:radial-gradient(circle at 50% 70%,#ffd000 10%,#ff6a00 35%,#ff0000 65%,transparent 75%);
+ animation:fall linear;
+}
+@keyframes fall{
+ to{transform:translateY(200vh)}
+}
+
+/* BLAST */
+.blast{
+ position:absolute;
+ width:60px;height:60px;
+ border-radius:50%;
+ background:radial-gradient(circle,#fff,#ff6600,transparent 70%);
+ animation:blast .3s forwards;
+ pointer-events:none;
+}
+@keyframes blast{
+ to{transform:scale(2);opacity:0}
+}
+</style>
+</head>
+
+<body>
+
+<!-- INTRO -->
+<div id="intro">
+ <h1>2026</h1>
+ <h2>Rahul</h2>
+</div>
+
+<!-- UI -->
+<div id="ui">
+ <span>Level: <b id="level">1</b></span>
+ <span>Stars: <b id="stars">⭐⭐⭐</b></span>
+ <span>Score: <b id="score">0</b></span>
+ <span>High: <b id="high">0</b></span>
+</div>
+
+<!-- BUTTON -->
+<div id="btn">🔥</div>
+
+<!-- AUDIO -->
+<audio id="voice" preload="auto">
+ <source src="FDownload.app-3009043325950238-(192kbps).mp3" type="audio/mpeg">
+</audio>
+<audio id="bgm" preload="auto" loop>
+ <source src="bgm.mp3" type="audio/mpeg">
+</audio>
+
+<script>
+/* ELEMENTS */
+const btn=document.getElementById("btn");
+const levelEl=document.getElementById("level");
+const starsEl=document.getElementById("stars");
+const scoreEl=document.getElementById("score");
+const highEl=document.getElementById("high");
+
+/* AUDIO */
+const voice=document.getElementById("voice");
+const bgm=document.getElementById("bgm");
+let audioUnlocked=false;
+
+/* STATE */
+let x=innerWidth/2-30, y=innerHeight-160;
+let vx=0,vy=0, dragging=false;
+let level=1, stars=3, score=0;
+
+/* HIGH SCORE */
+let highScore=localStorage.getItem("fireHighScore")||0;
+highEl.textContent=highScore;
+
+/* AUDIO START */
+function unlockAudio(){
+ if(audioUnlocked) return;
+ audioUnlocked=true;
+ voice.play().catch(()=>{});
+}
+voice.onended=()=>{
+ bgm.volume=.6;
+ bgm.play().catch(()=>{});
+};
+window.addEventListener("touchstart",unlockAudio,{once:true});
+window.addEventListener("mousedown",unlockAudio,{once:true});
+
+/* SCORE */
+function addScore(v){
+ score+=v;
+ scoreEl.textContent=score;
+ if(score>highScore){
+  highScore=score;
+  highEl.textContent=highScore;
+  localStorage.setItem("fireHighScore",highScore);
+ }
+}
+
+/* MAIN LOOP */
+function loop(){
+ x+=vx; y+=vy;
+ vx*=.85; vy*=.85;
+
+ x=Math.max(0,Math.min(innerWidth-60,x));
+ y=Math.max(100,Math.min(innerHeight-60,y));
+
+ btn.style.left=x+"px";
+ btn.style.top=y+"px";
+
+ if(y<120) nextLevel();
+ requestAnimationFrame(loop);
+}
+loop();
+
+/* INPUT */
+btn.addEventListener("touchstart",()=>dragging=true);
+btn.addEventListener("mousedown",()=>dragging=true);
+window.addEventListener("touchend",()=>dragging=false);
+window.addEventListener("mouseup",()=>dragging=false);
+window.addEventListener("touchmove",move);
+window.addEventListener("mousemove",move);
+
+function move(e){
+ if(!dragging) return;
+ let px=e.touches?e.touches[0].clientX:e.clientX;
+ let py=e.touches?e.touches[0].clientY:e.clientY;
+ vx=(px-30-x)*0.3;
+ vy=(py-30-y)*0.3;
+}
+
+/* FIRE */
+function spawnFire(){
+ let f=document.createElement("div");
+ f.className="fire";
+ f.style.left=Math.random()*(innerWidth-20)+"px";
+ let speed=Math.max(1.2,2-level*.05);
+ f.style.animationDuration=speed+"s";
+ document.body.appendChild(f);
+
+ let hit=false;
+ let chk=setInterval(()=>{
+  let fr=f.getBoundingClientRect();
+  let br=btn.getBoundingClientRect();
+  if(fr.bottom>br.top && fr.top<br.bottom && fr.right>br.left && fr.left<br.right){
+   hit=true;
+   blast(br);
+   loseStar();
+   f.remove();clearInterval(chk);
+  }
+ },20);
+
+ setTimeout(()=>{
+  if(!hit) addScore(5);
+  f.remove();clearInterval(chk);
+ },speed*1000);
+}
+setInterval(spawnFire,450);
+
+/* EFFECT */
+function blast(br){
+ let b=document.createElement("div");
+ b.className="blast";
+ b.style.left=br.left+"px";
+ b.style.top=br.top+"px";
+ document.body.appendChild(b);
+ setTimeout(()=>b.remove(),300);
+}
+
+/* GAME LOGIC */
+function loseStar(){
+ stars--;
+ starsEl.textContent="⭐".repeat(stars);
+ if(stars<=0) gameOver();
+}
+function nextLevel(){
+ level++;
+ levelEl.textContent=level;
+ stars=3;
+ starsEl.textContent="⭐⭐⭐";
+ x=innerWidth/2-30;y=innerHeight-160;
+}
+function gameOver(){
+ alert("Game Over\nScore: "+score);
+ level=1;stars=3;score=0;
+ levelEl.textContent=1;
+ starsEl.textContent="⭐⭐⭐";
+ scoreEl.textContent=0;
+ x=innerWidth/2-30;y=innerHeight-160;
+}
+</script>
+
+</body>
+</html>
+
+                            
